@@ -1,0 +1,95 @@
+:root {
+  --bg: #fbfbfa;
+  --surface: #ffffff;
+  --text: #24292f;
+  --muted: #5f6670;
+  --border: #e2e4e8;
+  --accent: #1a5899;
+  --maxw: 48rem;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16181c;
+    --surface: #1e2126;
+    --text: #e6e8eb;
+    --muted: #9aa1aa;
+    --border: #2f343b;
+    --accent: #7fb3e6;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+a { color: var(--accent); text-underline-offset: 0.15em; }
+
+header.site, main, footer.site {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+body.wide header.site, body.wide main, body.wide footer.site { max-width: 64rem; }
+
+header.site {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
+}
+
+header.site .name { font-weight: 600; color: var(--text); text-decoration: none; }
+header.site nav a { margin-left: 1.25rem; color: var(--muted); text-decoration: none; }
+header.site nav a:hover { color: var(--accent); }
+
+h1 { font-size: 1.9rem; line-height: 1.25; margin: 1.5rem 0 0.5rem; }
+h2 { font-size: 1.3rem; margin: 2.5rem 0 0.75rem; }
+h3 { font-size: 1.05rem; margin: 1.5rem 0 0.5rem; }
+
+.lead { font-size: 1.1rem; color: var(--muted); margin-top: 0; }
+
+.breadcrumb { font-size: 0.9rem; color: var(--muted); margin-top: 1rem; }
+.breadcrumb a { color: var(--muted); }
+
+ul.cards { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
+ul.cards li a {
+  display: block;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--text);
+  transition: border-color 0.15s;
+}
+ul.cards li a:hover { border-color: var(--accent); }
+ul.cards .title { font-weight: 600; color: var(--accent); }
+ul.cards .meta { display: block; font-size: 0.85rem; color: var(--muted); }
+ul.cards .desc { display: block; margin-top: 0.25rem; }
+
+.placeholder {
+  padding: 1rem 1.25rem;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+footer.site {
+  margin-top: 4rem;
+  padding-top: 1.5rem;
+  padding-bottom: 2rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+  color: var(--muted);
+}

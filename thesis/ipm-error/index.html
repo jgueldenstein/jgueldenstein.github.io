@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Theoretical IPM error · Thesis · Jasper Güldenstein</title>
+  <meta name="description" content="Interactive plot of the distance error of inverse perspective mapping caused by an angular error of the projection ray, with configurable camera height.">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .figure {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1rem 0.75rem;
+      margin: 1.5rem 0;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+      gap: 0.75rem 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .control label { display: block; font-size: 0.85rem; color: var(--muted); }
+    .control .row { display: flex; align-items: center; gap: 0.5rem; }
+    .control input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+    .control input[type=number] {
+      width: 5.5rem;
+      padding: 0.2rem 0.35rem;
+      font: inherit;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    .control .unit { font-size: 0.85rem; color: var(--muted); }
+    .control.pair .row input[type=number] { width: 4.5rem; }
+    .actions { display: flex; align-items: end; }
+    button {
+      font: inherit;
+      font-size: 0.85rem;
+      padding: 0.3rem 0.8rem;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    .plot-wrap { position: relative; width: 100%; aspect-ratio: 16 / 10; min-height: 260px; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .readout {
+      min-height: 1.6em;
+      font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      margin-top: 0.5rem;
+    }
+    .readout strong { color: var(--text); font-weight: 600; }
+    .formula {
+      font-family: "Cambria Math", "STIX Two Math", Cambria, Georgia, serif;
+      font-size: 1.1rem;
+      text-align: center;
+      margin: 1rem 0;
+      overflow-x: auto;
+    }
+    var { font-style: italic; }
+  </style>
+</head>
+<body class="wide">
+  <header class="site">
+    <a class="name" href="../../">Jasper Güldenstein</a>
+    <nav><a href="../">Thesis</a></nav>
+  </header>
+
+  <main>
+    <p class="breadcrumb"><a href="../../">Home</a> / <a href="../">Thesis</a> / Theoretical IPM error</p>
+    <h1>Theoretical IPM error</h1>
+    <p class="lead">Interactive version of the figure in the obstacle detection chapter.</p>
+
+    <p>Inverse perspective mapping (IPM) estimates the position of an object by intersecting the camera ray
+      through its base footprint point with the ground plane. An error of the predicted point in the image
+      corresponds to an angular error of this ray. Because the ray meets the ground at a flat angle, the resulting
+      distance error is strongly non-linear: it grows with distance and is much larger when the ray is tilted
+      towards the horizon (overestimation) than towards the ground (underestimation).</p>
+
+    <div class="figure">
+      <div class="controls">
+        <div class="control">
+          <label for="height-range">Camera height <var>h</var></label>
+          <div class="row">
+            <input id="height-range" type="range" min="0.1" max="2" step="0.005">
+            <input id="height" type="number" min="0.05" max="10" step="0.005" aria-label="Camera height in metres">
+            <span class="unit">m</span>
+          </div>
+        </div>
+        <div class="control pair">
+          <label for="dmin">Object distance range</label>
+          <div class="row">
+            <input id="dmin" type="number" min="0" max="50" step="0.5" aria-label="Minimum object distance in metres">
+            <span class="unit">to</span>
+            <input id="dmax" type="number" min="0.5" max="50" step="0.5" aria-label="Maximum object distance in metres">
+            <span class="unit">m</span>
+          </div>
+        </div>
+        <div class="control">
+          <label for="amax">Angular error range ±</label>
+          <div class="row">
+            <input id="amax" type="number" min="0.5" max="45" step="0.5" aria-label="Maximum angular error in degrees">
+            <span class="unit">degree</span>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="reset" type="button">Reset to thesis values</button>
+        </div>
+      </div>
+
+      <div class="plot-wrap"><canvas id="plot" role="img" aria-label="Contour plot of the distance error over object distance and angular error"></canvas></div>
+      <div class="readout" id="readout" aria-live="polite">Hover over the plot to read off values.</div>
+    </div>
+
+    <h2>Model</h2>
+    <p>The camera is at height <var>h</var> above the ground and the object is at horizontal distance <var>d</var>.
+      The ray to the object's base footprint point has the angle <var>θ</var> = arctan(<var>d</var>&thinsp;/&thinsp;<var>h</var>)
+      to the vertical. An angular error <var>α</var> moves the intersection with the ground plane, giving the signed distance error</p>
+    <p class="formula">Δ<var>d</var> = <var>h</var> · tan(arctan(<var>d</var>&thinsp;/&thinsp;<var>h</var>) + <var>α</var>) − <var>d</var></p>
+    <p>Positive values (red) mean the object is estimated too far away, negative values (blue) too close.
+      If <var>θ</var> + <var>α</var> ≥ 90°, the ray points at or above the horizon, never hits the ground,
+      and the error is unbounded. The dashed line marks zero error. The thesis uses <var>h</var> = 0.715&nbsp;m,
+      which matches the camera height of the robot in the simulation experiments.</p>
+  </main>
+
+  <footer class="site">© Jasper Güldenstein</footer>
+
+  <script>
+  (() => {
+    "use strict";
+
+    const DEFAULTS = { h: 0.715, dmin: 1, dmax: 5, amax: 5 };
+    // Same discrete levels and colours (matplotlib RdBu_r) as the thesis figure.
+    const LEVELS = [-2, -1, -0.5, -0.25, -0.1, 0, 0.1, 0.25, 0.5, 1, 2, 4, 8];
+    const COLORS = ["#053061", "#1a5899", "#337eb8", "#59a1ca", "#96c7df", "#c7e0ed", "#e7f0f4",
+                    "#f9ede5", "#fcd5bf", "#f5aa89", "#df765e", "#c6413e", "#a21328", "#67001f"];
+    const RGB = COLORS.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
+
+    const $ = id => document.getElementById(id);
+    const canvas = $("plot"), ctx = canvas.getContext("2d");
+    const inputs = { h: $("height"), hRange: $("height-range"), dmin: $("dmin"), dmax: $("dmax"), amax: $("amax") };
+    const readout = $("readout");
+    const state = { ...DEFAULTS };
+
+    const DEG = Math.PI / 180;
+
+    function error(d, alphaDeg, h) {
+      const angle = Math.atan(d / h) + alphaDeg * DEG;
+      if (angle >= Math.PI / 2) return Infinity;  // ray at or above the horizon
+      return Math.tan(angle) * h - d;
+    }
+
+    function bin(e) {
+      // index into COLORS: 0 = below LEVELS[0], LEVELS.length = above last level
+      let i = 0;
+      while (i < LEVELS.length && e >= LEVELS[i]) i++;
+      return i;
+    }
+
+    function niceTicks(lo, hi, target) {
+      const raw = (hi - lo) / target;
+      const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+      const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
+      const ticks = [];
+      for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-9; v += step) ticks.push(+v.toFixed(10));
+      return ticks;
+    }
+
+    const fmt = v => (Math.abs(v) < 1e-12 ? 0 : v).toLocaleString("en", { maximumFractionDigits: 3 });
+
+    function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+    let layout = null;
+
+    function draw() {
+      const dpr = window.devicePixelRatio || 1;
+      const W = canvas.clientWidth, H = canvas.clientHeight;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      const text = css("--text"), muted = css("--muted");
+      const font = getComputedStyle(document.body).fontFamily;
+      const narrow = W < 520;
+      const m = { l: narrow ? 46 : 58, r: narrow ? 62 : 84, t: 12, b: narrow ? 40 : 46 };
+      const pw = W - m.l - m.r, ph = H - m.t - m.b;
+      const { h, dmin, dmax, amax } = state;
+      layout = { m, pw, ph };
+
+      const xOf = d => m.l + (d - dmin) / (dmax - dmin) * pw;
+      const yOf = a => m.t + (amax - a) / (2 * amax) * ph;
+
+      // filled heatmap at device resolution
+      const iw = Math.max(1, Math.round(pw * dpr)), ih = Math.max(1, Math.round(ph * dpr));
+      const img = ctx.createImageData(iw, ih);
+      for (let py = 0; py < ih; py++) {
+        const a = amax - (py + 0.5) / ih * 2 * amax;
+        for (let px = 0; px < iw; px++) {
+          const d = dmin + (px + 0.5) / iw * (dmax - dmin);
+          const c = RGB[bin(error(d, a, h))];
+          const k = (py * iw + px) * 4;
+          img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, Math.round(m.l * dpr), Math.round(m.t * dpr));
+
+      // contour lines (marching squares on a coarser grid)
+      const nx = 240, ny = 160;
+      const grid = new Float64Array((nx + 1) * (ny + 1));
+      for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+        const e = error(dmin + i / nx * (dmax - dmin), amax - j / ny * 2 * amax, h);
+        grid[j * (nx + 1) + i] = Math.min(e, 1e3);
+      }
+      const gx = i => m.l + i / nx * pw, gy = j => m.t + j / ny * ph;
+      function contour(level) {
+        ctx.beginPath();
+        for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+          const v = [grid[j * (nx + 1) + i], grid[j * (nx + 1) + i + 1],
+                     grid[(j + 1) * (nx + 1) + i + 1], grid[(j + 1) * (nx + 1) + i]];
+          const p = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+          const pts = [];
+          for (let k = 0; k < 4; k++) {
+            const a = v[k], b = v[(k + 1) % 4];
+            if ((a < level) !== (b < level)) {
+              const t = (level - a) / (b - a);
+              const pa = p[k], pb = p[(k + 1) % 4];
+              pts.push([gx(pa[0] + t * (pb[0] - pa[0])), gy(pa[1] + t * (pb[1] - pa[1]))]);
+            }
+          }
+          for (let k = 0; k + 1 < pts.length; k += 2) {
+            ctx.moveTo(pts[k][0], pts[k][1]);
+            ctx.lineTo(pts[k + 1][0], pts[k + 1][1]);
+          }
+        }
+        ctx.stroke();
+      }
+      ctx.save();
+      ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
+      ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.lineWidth = 0.6;
+      LEVELS.filter(l => l !== 0).forEach(contour);
+      // zero error occurs exactly at zero angular error
+      ctx.strokeStyle = "#000"; ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(m.l, yOf(0)); ctx.lineTo(m.l + pw, yOf(0)); ctx.stroke();
+      ctx.restore();
+
+      // axes
+      ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.setLineDash([]);
+      ctx.strokeRect(m.l + 0.5, m.t + 0.5, pw - 1, ph - 1);
+      ctx.fillStyle = text;
+      ctx.font = `${narrow ? 11 : 12}px ${font}`;
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      for (const d of niceTicks(dmin, dmax, narrow ? 4 : 7)) {
+        const x = xOf(d);
+        ctx.beginPath(); ctx.moveTo(x, m.t + ph); ctx.lineTo(x, m.t + ph + 4); ctx.stroke();
+        ctx.fillText(fmt(d), x, m.t + ph + 6);
+      }
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      for (const a of niceTicks(-amax, amax, narrow ? 4 : 6)) {
+        const y = yOf(a);
+        ctx.beginPath(); ctx.moveTo(m.l - 4, y); ctx.lineTo(m.l, y); ctx.stroke();
+        ctx.fillText(fmt(a), m.l - 6, y);
+      }
+      ctx.font = `${narrow ? 12 : 13}px ${font}`;
+      ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      ctx.fillText("object distance (m)", m.l + pw / 2, H - 2);
+      ctx.save();
+      ctx.translate(12, m.t + ph / 2); ctx.rotate(-Math.PI / 2);
+      ctx.textBaseline = "middle";
+      ctx.fillText("angular error (degree)", 0, 0);
+      ctx.restore();
+
+      // colour bar with extend triangles
+      const cbW = narrow ? 10 : 14, tri = cbW;
+      const cbX = m.l + pw + (narrow ? 10 : 16);
+      const cbTop = m.t + tri, cbH = ph - 2 * tri;
+      const cell = cbH / (LEVELS.length - 1);
+      for (let k = 1; k < LEVELS.length; k++) {
+        ctx.fillStyle = COLORS[k];
+        ctx.fillRect(cbX, cbTop + cbH - k * cell, cbW, cell + 0.5);
+      }
+      ctx.fillStyle = COLORS[COLORS.length - 1];
+      ctx.beginPath(); ctx.moveTo(cbX, cbTop); ctx.lineTo(cbX + cbW / 2, m.t); ctx.lineTo(cbX + cbW, cbTop); ctx.fill();
+      ctx.fillStyle = COLORS[0];
+      ctx.beginPath(); ctx.moveTo(cbX, cbTop + cbH); ctx.lineTo(cbX + cbW / 2, cbTop + cbH + tri); ctx.lineTo(cbX + cbW, cbTop + cbH); ctx.fill();
+      ctx.fillStyle = text;
+      ctx.font = `${narrow ? 10 : 11}px ${font}`;
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      LEVELS.forEach((l, k) => ctx.fillText(fmt(l), cbX + cbW + 4, cbTop + cbH - k * cell));
+      if (!narrow) {
+        ctx.save();
+        ctx.translate(W - 8, m.t + ph / 2); ctx.rotate(-Math.PI / 2);
+        ctx.font = `13px ${font}`; ctx.textAlign = "center";
+        ctx.fillText("distance error (m)", 0, 0);
+        ctx.restore();
+      }
+    }
+
+    function showReadout(evt) {
+      if (!layout) return;
+      const r = canvas.getBoundingClientRect();
+      const x = evt.clientX - r.left - layout.m.l, y = evt.clientY - r.top - layout.m.t;
+      if (x < 0 || y < 0 || x > layout.pw || y > layout.ph) { resetReadout(); return; }
+      const d = state.dmin + x / layout.pw * (state.dmax - state.dmin);
+      const a = state.amax - y / layout.ph * 2 * state.amax;
+      const e = error(d, a, state.h);
+      const err = Number.isFinite(e)
+        ? `<strong>${e >= 0 ? "+" : "−"}${Math.abs(e).toFixed(3)} m</strong> (${(100 * e / d).toFixed(1)} % of distance)`
+        : "<strong>unbounded</strong> (ray at or above the horizon)";
+      readout.innerHTML = `distance ${d.toFixed(2)} m, angular error ${a >= 0 ? "+" : "−"}${Math.abs(a).toFixed(2)}° → distance error ${err}`;
+    }
+    function resetReadout() { readout.textContent = "Hover over the plot to read off values."; }
+
+    function syncInputs() {
+      inputs.h.value = state.h;
+      inputs.hRange.value = state.h;
+      inputs.dmin.value = state.dmin;
+      inputs.dmax.value = state.dmax;
+      inputs.amax.value = state.amax;
+    }
+
+    function readNumber(el, fallback) {
+      const v = parseFloat(el.value);
+      return Number.isFinite(v) ? v : fallback;
+    }
+
+    let pending = false;
+    function schedule() {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => { pending = false; draw(); });
+    }
+
+    function onChange(source) {
+      if (source === inputs.hRange) inputs.h.value = inputs.hRange.value;
+      const h = readNumber(inputs.h, state.h);
+      if (h > 0) state.h = h;
+      if (source === inputs.h) inputs.hRange.value = state.h;
+      const dmin = readNumber(inputs.dmin, state.dmin), dmax = readNumber(inputs.dmax, state.dmax);
+      if (dmin >= 0 && dmax > dmin) { state.dmin = dmin; state.dmax = dmax; }
+      const amax = readNumber(inputs.amax, state.amax);
+      if (amax > 0 && amax < 90) state.amax = amax;
+      schedule();
+    }
+
+    Object.values(inputs).forEach(el => el.addEventListener("input", () => onChange(el)));
+    $("reset").addEventListener("click", () => { Object.assign(state, DEFAULTS); syncInputs(); schedule(); });
+    canvas.addEventListener("pointermove", showReadout);
+    canvas.addEventListener("pointerdown", showReadout);
+    canvas.addEventListener("pointerleave", resetReadout);
+    new ResizeObserver(schedule).observe(canvas);
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", schedule);
+
+    syncInputs();
+    draw();
+  })();
+  </script>
+</body>
+</html>
